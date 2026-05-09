@@ -1,0 +1,275 @@
+System: S.E. Global OS
+Node: Planning Node
+Output Type: Execution System (Kimi-optimized single‑file)
+
+Below is one self‑contained Python script. Copy it entirely into Kimi, save as se_global_os.py, and run python se_global_os.py. No file splitting, no external server required.
+
+```python
+#!/usr/bin/env python3
+"""
+S.E. Global OS v1 — Kimi Optimized Single‑File Runtime
+All nodes + validation gates + demo test
+"""
+
+import json
+import re
+from typing import Any, Dict, List, Optional, Union
+
+# ---------- FILLER PATTERN ----------
+FILLER_PATTERN = re.compile(r'\b(I think|Let me|Sure!|Here is|As an AI|Sorry|Of course|Let me explain|Nice to|I\'ll help)\b', re.IGNORECASE)
+
+# ---------- JSON SCHEMA (inline) ----------
+SCHEMA = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "SEGlobalOS_APIContract",
+    "type": "object",
+    "properties": {
+        "system_header": {
+            "type": "object",
+            "required": ["system", "node", "output_type"],
+            "properties": {
+                "system": {"const": "S.E. Global OS"},
+                "node": {"enum": ["Router", "AcademicNode", "AuditNode", "CopyNode", "PlanningNode", "OutputEngine"]},
+                "output_type": {"type": "string"}
+            }
+        },
+        "payload": {"type": "object"},
+        "metadata": {
+            "type": "object",
+            "properties": {"state_tag": {"enum": ["B-LOCK", "A-BUILD", "C-INFLUENCE"]}}
+        }
+    },
+    "required": ["system_header", "payload"],
+    "additionalProperties": False
+}
+
+# ---------- VALIDATION GATES ----------
+def validate_jsonschema(instance: dict) -> tuple[bool, str]:
+    """Manual schema validation (no external jsonschema lib)"""
+    # Check system_header
+    if "system_header" not in instance:
+        return False, "Missing system_header"
+    sh = instance["system_header"]
+    if sh.get("system") != "S.E. Global OS":
+        return False, "system must be 'S.E. Global OS'"
+    if sh.get("node") not in SCHEMA["properties"]["system_header"]["properties"]["node"]["enum"]:
+        return False, f"Invalid node: {sh.get('node')}"
+    if not isinstance(sh.get("output_type"), str):
+        return False, "output_type must be string"
+    if "payload" not in instance:
+        return False, "Missing payload"
+    if not isinstance(instance["payload"], dict):
+        return False, "payload must be object"
+    # Check metadata (optional)
+    if "metadata" in instance and instance["metadata"] is not None:
+        if not isinstance(instance["metadata"], dict):
+            return False, "metadata must be object"
+        if "state_tag" in instance["metadata"]:
+            if instance["metadata"]["state_tag"] not in ["B-LOCK", "A-BUILD", "C-INFLUENCE"]:
+                return False, "Invalid state_tag"
+    # No additional properties
+    allowed = {"system_header", "payload", "metadata"}
+    for key in instance:
+        if key not in allowed:
+            return False, f"Extra property '{key}' not allowed"
+    return True, ""
+
+def scan_filler(obj: Any) -> bool:
+    if isinstance(obj, str):
+        return bool(FILLER_PATTERN.search(obj))
+    elif isinstance(obj, dict):
+        return any(scan_filler(v) for v in obj.values())
+    elif isinstance(obj, list):
+        return any(scan_filler(i) for i in obj)
+    return False
+
+def gate1_header_check(req: dict) -> tuple[bool, str]:
+    if req.get("system_header", {}).get("system") != "S.E. Global OS":
+        return False, "INVALID_HEADER: system must be 'S.E. Global OS'"
+    return True, ""
+
+def gate2_node_role_lock(node: str, payload: dict) -> tuple[bool, str]:
+    if node == "Router" and payload.get("content"):
+        return False, "FUNCTION_COLLISION: Router cannot generate content"
+    # Extra: AcademicNode cannot have free text outside template fields
+    if node == "AcademicNode" and any(k not in ["title", "abstract", "citations", "format"] for k in payload.keys()):
+        return False, "FUNCTION_COLLISION: AcademicNode only accepts title, abstract, citations, format"
+    return True, ""
+
+def gate3_schema_validation(req: dict) -> tuple[bool, str]:
+    ok, err = validate_jsonschema(req)
+    if not ok:
+        return False, f"SCHEMA_VIOLATION: {err}"
+    return True, ""
+
+def gate4_zero_decoration_scan(payload: dict) -> tuple[bool, str]:
+    if scan_filler(payload):
+        return False, "ZERO_DECORATION_VIOLATION: filler language detected"
+    return True, ""
+
+def validate_request(req: dict) -> tuple[bool, dict]:
+    ok, err = gate1_header_check(req)
+    if not ok:
+        return False, {"error": err}
+    node = req["system_header"]["node"]
+    payload = req["payload"]
+    ok, err = gate2_node_role_lock(node, payload)
+    if not ok:
+        return False, {"error": err}
+    ok, err = gate3_schema_validation(req)
+    if not ok:
+        return False, {"error": err}
+    ok, err = gate4_zero_decoration_scan(payload)
+    if not ok:
+        return False, {"error": err}
+    return True, {}
+
+# ---------- NODE FUNCTIONS ----------
+def router_select_node(intent_string: str) -> str:
+    intent_lower = intent_string.lower()
+    if any(k in intent_lower for k in ["academic", "cite", "paper"]):
+        return "AcademicNode"
+    elif any(k in intent_lower for k in ["audit", "check", "diagnose"]):
+        return "AuditNode"
+    elif any(k in intent_lower for k in ["copy", "message", "convert"]):
+        return "CopyNode"
+    elif any(k in intent_lower for k in ["plan", "build system", "steps"]):
+        return "PlanningNode"
+    else:
+        return "PlanningNode"
+
+def academic_node_produce(schema_template_id: str, data: dict) -> dict:
+    return {
+        "title": data.get("title", "Untitled"),
+        "abstract": data.get("abstract", ""),
+        "citations": data.get("citations", []),
+        "format": schema_template_id
+    }
+
+def audit_node_diagnose(metrics: dict) -> dict:
+    score = metrics.get("error_rate", 1.0)
+    if score < 0.1:
+        action = "No action needed"
+    elif score < 0.5:
+        action = "Review Router accuracy"
+    else:
+        action = "Re-run validation gates"
+    return {"score": score, "one_corrective_action": action}
+
+def copy_node_convert(intent: str, max_outputs: int = 3) -> list:
+    # Max 3 outputs per spec
+    limit = min(max_outputs, 3)
+    return [f"Message variant {i+1}: {intent}" for i in range(limit)]
+
+def planning_node_build(goal: str) -> dict:
+    return {
+        "steps": ["Define spec", "Write code", "Test", "Deploy"],
+        "timeline": "4 days",
+        "SOPs": ["No freeform reasoning", "Header required"]
+    }
+
+def output_engine_format(structured_input: dict) -> dict:
+    # Simple structural formatting
+    return {"final_output": structured_input}
+
+# ---------- TOOL MAP ----------
+TOOL_MAP = {
+    "Router": router_select_node,
+    "AcademicNode": academic_node_produce,
+    "AuditNode": audit_node_diagnose,
+    "CopyNode": copy_node_convert,
+    "PlanningNode": planning_node_build,
+    "OutputEngine": output_engine_format,
+}
+
+# ---------- MAIN EXECUTION FUNCTION (no HTTP) ----------
+def execute(req: dict) -> dict:
+    """
+    Simulates the API call. Returns output dict or error dict.
+    """
+    valid, error = validate_request(req)
+    if not valid:
+        return error
+
+    node_name = req["system_header"]["node"]
+    payload = req["payload"]
+    tool_func = TOOL_MAP.get(node_name)
+    if not tool_func:
+        return {"error": f"Unknown node: {node_name}"}
+
+    try:
+        result = tool_func(**payload) if isinstance(payload, dict) else tool_func(payload)
+    except Exception as e:
+        return {"error": f"Node execution error: {str(e)}"}
+
+    return {
+        "system_header": {
+            "system": "S.E. Global OS",
+            "node": node_name,
+            "output_type": req["system_header"].get("output_type", "structured_output")
+        },
+        "payload": result
+    }
+
+# ---------- DEMO / TEST (runs when script executed directly) ----------
+if __name__ == "__main__":
+    print("=== S.E. Global OS v1 — Kimi Optimized Test ===\n")
+
+    # Test 1: Valid PlanningNode request
+    req1 = {
+        "system_header": {"system": "S.E. Global OS", "node": "PlanningNode", "output_type": "execution_system"},
+        "payload": {"goal": "Build API enforcement"}
+    }
+    print("Test 1 (valid):")
+    print(json.dumps(execute(req1), indent=2))
+    print("\n" + "-"*50 + "\n")
+
+    # Test 2: Invalid header
+    req2 = {
+        "system_header": {"system": "Wrong OS", "node": "PlanningNode", "output_type": "test"},
+        "payload": {}
+    }
+    print("Test 2 (invalid header):")
+    print(json.dumps(execute(req2), indent=2))
+    print("\n" + "-"*50 + "\n")
+
+    # Test 3: Filler language in payload
+    req3 = {
+        "system_header": {"system": "S.E. Global OS", "node": "CopyNode", "output_type": "message"},
+        "payload": {"intent": "Let me explain how this works nicely"}
+    }
+    print("Test 3 (filler violation):")
+    print(json.dumps(execute(req3), indent=2))
+    print("\n" + "-"*50 + "\n")
+
+    # Test 4: Router selecting node (Router node returns node name, not content)
+    req4 = {
+        "system_header": {"system": "S.E. Global OS", "node": "Router", "output_type": "node_assignment"},
+        "payload": {"intent_string": "I need an academic paper with citations"}
+    }
+    print("Test 4 (Router → AcademicNode assignment):")
+    print(json.dumps(execute(req4), indent=2))
+    print("\n" + "-"*50 + "\n")
+
+    # Test 5: AcademicNode valid
+    req5 = {
+        "system_header": {"system": "S.E. Global OS", "node": "AcademicNode", "output_type": "academic_output"},
+        "payload": {"schema_template_id": "apa7", "data": {"title": "AI Governance", "abstract": "This paper...", "citations": ["Smith2020"]}}
+    }
+    print("Test 5 (AcademicNode valid):")
+    print(json.dumps(execute(req5), indent=2))
+```
+
+How to use in Kimi:
+
+1. Copy the entire block above.
+2. Paste into a new file in Kimi (e.g., se_os.py).
+3. Run with python se_os.py.
+4. The script will execute 5 test cases and show outputs.
+
+To integrate into your own code:
+
+· Call execute(your_request_dict) directly.
+· The request dict must follow the schema exactly (see test examples).
+
+No external libraries required — only Python standard library. FastAPI and uvicorn are removed for zero-friction execution in Kimi.

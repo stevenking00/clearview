@@ -1,0 +1,4 @@
+[safe]
+	directory = /storage/emulated/0/shipmprojectv2
+[credential]
+	helper = store

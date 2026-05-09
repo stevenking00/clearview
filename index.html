@@ -1,0 +1,163 @@
+python -m http.server 8080python -m http.server 8080<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>S.E Global — Language as Strategy</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; }
+   .carousel {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4/5;
+        background: #0A0A0A;
+        color: #F5F5F5;
+        overflow: hidden;
+        font-family: 'Syne', sans-serif;
+    }
+    @media (min-width: 768px) {.carousel { aspect-ratio: 16/9; }}
+   .grid-bg {
+        position: absolute; inset: 0; opacity: 0.07;
+        background-image: linear-gradient(#F5F5F5 1px, transparent 1px),
+                          linear-gradient(90deg, #F5F5F5 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+   .gold-line {
+        position: absolute; top: 0; left: 0; height: 2px;
+        background: #C6A664; transition: width 0.7s ease-out;
+    }
+   .content {
+        position: relative; height: 100%; display: flex;
+        flex-direction: column; justify-content: space-between;
+        padding: 24px;
+    }
+    @media (min-width: 768px) {.content { padding: 48px; }}
+   .top-bar { display: flex; justify-content: space-between; align-items: start; }
+   .kicker,.mono { font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.1em; opacity: 0.6; }
+   .fullscreen-btn { background: none; border: none; color: #F5F5F5; cursor: pointer; }
+   .fullscreen-btn:hover { opacity: 1; color: #C6A664; }
+   .main { max-width: 42rem; }
+   .title {
+        font-weight: 800; font-size: 2.25rem; line-height: 0.95;
+        letter-spacing: -0.02em; margin-bottom: 24px;
+    }
+    @media (min-width: 768px) {.title { font-size: 3.75rem; }}
+    @media (min-width: 1024px) {.title { font-size: 4.5rem; }}
+   .accent { color: #C6A664; }
+   .body { font-size: 1.125rem; opacity: 0.8; max-width: 32rem; }
+    @media (min-width: 768px) {.body { font-size: 1.25rem; }}
+   .bottom-bar { display: flex; justify-content: space-between; align-items: end; }
+   .dots { display: flex; gap: 8px; }
+   .dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #F5F5F5;
+        opacity: 0.3; border: none; cursor: pointer; transition: all 0.3s;
+    }
+   .dot.active { background: #C6A664; width: 24px; opacity: 1; border-radius: 4px; }
+   .nav button {
+        background: none; border: none; color: #F5F5F5;
+        cursor: pointer; margin-left: 16px;
+    }
+   .nav button:hover { color: #C6A664; }
+   .fullscreen { position: fixed; inset: 0; z-index: 9999; aspect-ratio: unset; }
+</style>
+</head>
+<body>
+
+<div class="carousel" id="carousel">
+  <div class="grid-bg"></div>
+  <div class="gold-line" id="goldLine"></div>
+
+  <div class="content">
+    <div class="top-bar">
+      <span class="kicker mono" id="kicker">01 / Philosophy</span>
+      <button class="fullscreen-btn mono" id="fullscreenBtn">[FULL]</button>
+    </div>
+
+    <div class="main">
+      <h2 class="title" id="title">Language is not <span class="accent">copy</span>.</h2>
+      <p class="body" id="body">It's infrastructure. Name it wrong, build it twice.</p>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="dots" id="dots"></div>
+      <div class="nav mono">
+        <button id="prevBtn">← PREV</button>
+        <button id="nextBtn">NEXT →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const slides = [
+  { kicker: "01 / Philosophy", title: "Language is not copy.", body: "It's infrastructure. Name it wrong, build it twice.", accent: "copy" },
+  { kicker: "02 / Problem", title: "Broken naming", body: "creates broken systems. Confusion compounds at scale.", accent: "Broken" },
+  { kicker: "03 / Insight", title: "We architect meaning", body: "before we write words. Strategy precedes syntax.", accent: "architect" },
+  { kicker: "04 / Method", title: "Strategy → System → Scale", body: "Define the language. Install the system. Then scale.", accent: "System" },
+  { kicker: "05 / S.E Global", title: "Build the system.", body: "The words will follow.", accent: "system" }
+];
+
+let index = 0;
+
+const carousel = document.getElementById('carousel');
+const kickerEl = document.getElementById('kicker');
+const titleEl = document.getElementById('title');
+const bodyEl = document.getElementById('body');
+const goldLine = document.getElementById('goldLine');
+const dots = document.getElementById('dots');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+function renderDots() {
+  dots.innerHTML = '';
+  slides.forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.className = `dot${i === index? ' active' : ''}`;
+    dot.onclick = () => { index = i; update(); };
+    dots.appendChild(dot);
+  });
+}
+
+function update() {
+  const s = slides[index];
+  kickerEl.textContent = s.kicker;
+  titleEl.innerHTML = s.title.replace(s.accent, `<span class="accent">${s.accent}</span>`);
+  bodyEl.textContent = s.body;
+  goldLine.style.width = `${((index + 1) / slides.length) * 100}%`;
+  renderDots();
+}
+
+nextBtn.onclick = () => { index = (index + 1) % slides.length; update(); };
+prevBtn.onclick = () => { index = (index - 1 + slides.length) % slides.length; update(); };
+
+fullscreenBtn.onclick = () => {
+  carousel.classList.toggle('fullscreen');
+  fullscreenBtn.textContent = carousel.classList.contains('fullscreen')? '' : '[FULL]';
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { index = (index + 1) % slides.length; update(); }
+  if (e.key === 'ArrowLeft') { index = (index - 1 + slides.length) % slides.length; update(); }
+  if (e.key === 'f' || e.key === 'F') fullscreenBtn.click();
+  if (e.key === 'Escape') { carousel.classList.remove('fullscreen'); fullscreenBtn.textContent = '[FULL]'; }
+});
+
+// Mobile swipe support
+let startX = 0;
+carousel.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+carousel.addEventListener('touchend', e => {
+  const diff = startX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) {
+    if (diff > 0) nextBtn.click();
+    else prevBtn.click();
+  }
+});
+
+update();
+</script>
+
+</body>
+</html>

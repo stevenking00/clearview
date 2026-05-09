@@ -1,0 +1,107 @@
+```python
+import os
+from docx import Document
+from docx.shared import Cm
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+
+def add_watermark(doc_path, image_path, output_path):
+    """
+    Applies the S.E. Global Academy gold seal as a 
+    centered, 12cm, low-opacity (washout) watermark.
+    """
+    if not os.path.exists(doc_path):
+        print(f"Error: {doc_path} not found.")
+        return
+
+    doc = Document(doc_path)
+    
+    for section in doc.sections:
+        # We place the watermark in the header so it repeats on every page
+        header = section.header
+        if not header.paragraphs:
+            header.add_paragraph()
+        
+        paragraph = header.paragraphs[0]
+        run = paragraph.add_run()
+        
+        # Add picture at specified size (12cm x 12cm)
+        picture = run.add_picture(image_path, width=Cm(12), height=Cm(12))
+        
+        try:
+            # Get the underlying XML element
+            inline = picture.inline_shape._inline
+            
+            # Create an Anchor element for a floating image 'Behind Text'
+            anchor = OxmlElement('wp:anchor')
+            anchor.set(qn('wp:behindDoc'), '1') 
+            anchor.set(qn('wp:locked'), '0')
+            anchor.set(qn('wp:layoutInCell'), '1')
+            anchor.set(qn('wp:allowOverlap'), '1')
+            anchor.set(qn('wp:simplePos'), '0')
+            anchor.set(qn('wp:relativeHeight'), '10') # Depth in the stack
+
+            # Horizontal centering relative to page
+            posH = OxmlElement('wp:positionH')
+            posH.set(qn('wp:relativeFrom'), 'page')
+            alignH = OxmlElement('wp:align')
+            alignH.text = 'center'
+            posH.append(alignH)
+            
+            # Vertical centering relative to page
+            posV = OxmlElement('wp:positionV')
+            posV.set(qn('wp:relativeFrom'), 'page')
+            alignV = OxmlElement('wp:align')
+            alignV.text = 'center'
+            posV.append(alignV)
+
+            anchor.append(posH)
+            anchor.append(posV)
+            
+            # Transfer existing graphic data
+            extent = inline.xpath('//wp:extent')[0]
+            effectExtent = inline.xpath('//wp:effectExtent')[0]
+            docPr = inline.xpath('//wp:docPr')[0]
+            cNvGraphicFramePr = inline.xpath('//wp:cNvGraphicFramePr')[0]
+            graphic = inline.xpath('//a:graphic')[0]
+            
+            # Apply Washout/Opacity Effect (approx 15%)
+            # We look for the blip (image data reference) to add effect
+            blip = graphic.xpath('.//a:blip', namespaces=graphic.nsmap)[0]
+            
+            # lumMod = Brightness, lumOff = Contrast (Standard Word 'Washout' values)
+            lumMod = OxmlElement('a:lumMod')
+            lumMod.set('val', '15000') # 15% brightness modulation
+            lumOff = OxmlElement('a:lumOff')
+            lumOff.set('val', '85000') # 85% offset to make it look faded
+            
+            blip.append(lumMod)
+            blip.append(lumOff)
+
+            anchor.append(extent)
+            anchor.append(effectExtent)
+            anchor.append(docPr)
+            anchor.append(cNvGraphicFramePr)
+            anchor.append(graphic)
+            
+            # Swap inline for anchor
+            inline.getparent().replace(inline, anchor)
+            
+        except Exception as e:
+            print(f"Note: Specific XML adjustment for {doc_path} required a fallback: {e}")
+
+    doc.save(output_path)
+    print(f"Success: {output_path} generated.")
+
+# Execution Setup
+logo = '1007073291-removebg-preview.png'
+files_to_process = [
+    ('chapter1_template.docx', 'Watermarked_Chapter1_Template.docx'),
+    ('execution_calendar.docx', 'Watermarked_Execution_Calendar.docx')
+]
+
+if __name__ == "__main__":
+    for src, dest in files_to_process:
+        add_watermark(src, logo, dest)
+
+```

@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "text": "A retailer who moves from place to place selling goods is a?",
+    "options": ["Shopkeeper", "Hawker", "Wholesaler", "Agent"],
+    "correct": "Hawker",
+    "explanation": "Hawkers are itinerant retailers without a fixed shop."
+  },
+  {
+    "id": 2,
+    "text": "Which of these is NOT a function of money?",
+    "options": ["Medium of exchange", "Store of value", "Unit of account", "Source of production"],
+    "correct": "Source of production",
+    "explanation": "Money facilitates trade but does not directly produce goods."
+  }
+]

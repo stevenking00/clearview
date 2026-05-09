@@ -1,0 +1,74 @@
+require("dotenv").config();
+const express = require("express");
+const OpenAI = require("openai");
+
+const app = express();
+app.use(express.json());
+
+const deepseek = new OpenAI({
+  apiKey: process.env.DEEPSEEK_API_KEY,
+  baseURL: "https://api.deepseek.com",
+});
+
+function authMiddleware(req, res, next) {
+  const key = req.headers["x-api-key"];
+
+  if (!key) {
+    return res.status(401).json({ status: "BLOCKED", reason: "Missing API key" });
+  }
+
+  if (key !== process.env.SERVICE_API_KEY) {
+    return res.status(403).json({ status: "BLOCKED", reason: "Invalid API key" });
+  }
+
+  next();
+}
+
+const SYSTEM = `
+Ship Mode v2.
+Return only final output.
+If missing input: MISSING: field
+If blocked: BLOCKED: reason
+`;
+
+function parse(text = "") {
+  const t = text.trim();
+  if (t.startsWith("MISSING:")) return { status: "MISSING", field: t.replace("MISSING:", "").trim() };
+  if (t.startsWith("BLOCKED:")) return { status: "BLOCKED", reason: t.replace("BLOCKED:", "").trim() };
+  return { status: "EXECUTE", output: t };
+}
+
+app.post("/v1/ship", authMiddleware, async (req, res) => {
+  const { prompt } = req.body;
+
+  if (!prompt) {
+    return res.status(400).json({ status: "MISSING", field: "prompt" });
+  }
+
+  try {
+    const result = await deepseek.chat.completions.create({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.2,
+      max_tokens: 1000,
+    });
+
+    const output = result.choices[0].message.content;
+    res.json(parse(output));
+
+  } catch (err) {
+    res.status(500).json({ status: "BLOCKED", reason: "API error" });
+  }
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "Ship Mode running on Termux" });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log("Server running on port " + PORT);
+});
