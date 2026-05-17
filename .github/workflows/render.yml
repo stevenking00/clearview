@@ -1,0 +1,40 @@
+name: S.E. Global — Automated Creative Compiler
+
+on:
+  push:
+    paths:
+      - 'config/sample-job.json'
+  workflow_dispatch:
+
+jobs:
+  render_creative:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Clone Repository Source
+        uses: actions/checkout@v4
+
+      - name: 2. Initialize Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 3. Install Production Dependencies
+        run: npm install playwright
+
+      - name: 4. Deploy System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npx playwright install chromium --with-deps
+
+      - name: 5. Execute Core Render Worker
+        run: node render-worker.js
+
+      - name: 6. Archive Generated Media Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-social-ads
+          path: output-*.mp4
+          retention-days: 7

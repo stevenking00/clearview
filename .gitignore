@@ -1,0 +1,7 @@
+.bash_history
+.lesshst
+downloads/
+node_modules/
+frames/
+*.mp4
+.env

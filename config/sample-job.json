@@ -1,0 +1,25 @@
+{
+  "renderConfig": {
+    "fps": 60,
+    "duration": 5
+  },
+  "state": {
+    "headline": "Run Faster",
+    "cta": "Shop Now",
+    "branding": {
+      "primaryColor": "#FF3D00",
+      "fontFamily": "sans-serif"
+    },
+    "assets": {
+      "heroImage": "./assets/hero.png"
+    }
+  },
+  "formatOverrides": {
+    "1-1": {
+      "headline": "Run Fast"
+    },
+    "16-9": {
+      "cta": "Shop the Collection"
+    }
+  }
+}
